@@ -1,7 +1,12 @@
 import { instanceConfig } from "@config/instance";
-import { GuildPrefix, type PrefixSettings } from "@database/models/prefix.schema";
-import { UPSERT } from "@database/query.util";
 import { ReadCache } from "@database/readCache.util";
+import {
+	deleteSQLitePrefix,
+	getSQLitePrefixSettings,
+	resetSQLitePrefixSchemaState,
+	setSQLitePrefix,
+	setSQLitePrefixEnabled as writeSQLitePrefixEnabled,
+} from "@database/sqlitePrefixRepository";
 
 interface PrefixConfig {
 	prefix: string;
@@ -13,8 +18,7 @@ const cache = new ReadCache<PrefixConfig>();
 
 export async function getPrefixConfig(guildId: string): Promise<PrefixConfig> {
 	return cache.read(guildId, async () => {
-		const record = await GuildPrefix.findOne({ guildId }).lean<PrefixSettings>().exec();
-
+		const record = getSQLitePrefixSettings(guildId);
 		return {
 			prefix: record?.prefix ?? instanceConfig().defaultPrefix,
 			// A server that has never touched the setting gets prefix commands on.
@@ -29,9 +33,8 @@ export async function getPrefix(guildId: string): Promise<string> {
 
 /** The default is stored as nothing, so a server that is on it moves when the host changes it. */
 export async function setPrefix(guildId: string, prefix: string): Promise<string> {
-	const update = prefix === instanceConfig().defaultPrefix ? { $unset: { prefix: 1 } } : { $set: { prefix } };
 	try {
-		await GuildPrefix.findOneAndUpdate({ guildId }, update, UPSERT).lean<PrefixSettings>().exec();
+		setSQLitePrefix(guildId, prefix === instanceConfig().defaultPrefix ? null : prefix);
 	} finally {
 		cache.forget(guildId);
 	}
@@ -40,10 +43,8 @@ export async function setPrefix(guildId: string, prefix: string): Promise<string
 
 export async function setPrefixEnabled(guildId: string, isEnabled: boolean): Promise<PrefixConfig> {
 	try {
-		const record = await GuildPrefix.findOneAndUpdate({ guildId }, { $set: { isEnabled } }, UPSERT)
-			.lean<PrefixSettings>()
-			.exec();
-		return { prefix: record?.prefix ?? instanceConfig().defaultPrefix, isEnabled };
+		writeSQLitePrefixEnabled(guildId, isEnabled);
+		return { prefix: await getPrefix(guildId), isEnabled };
 	} finally {
 		cache.forget(guildId);
 	}
@@ -54,6 +55,15 @@ export function clearPrefixCache(): void {
 }
 
 export async function purgePrefix(guildId: string): Promise<void> {
-	await GuildPrefix.deleteMany({ guildId }).exec();
-	cache.forget(guildId);
+	try {
+		deleteSQLitePrefix(guildId);
+	} finally {
+		cache.forget(guildId);
+	}
+}
+
+/** Reset only the schema guard for isolated tests; the SQLite file remains untouched. */
+export function resetPrefixRepositoryForTests(): void {
+	cache.clear();
+	resetSQLitePrefixSchemaState();
 }
