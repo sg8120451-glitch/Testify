@@ -29,7 +29,8 @@ beforeEach(() => {
 
 afterEach(() => {
 	closeSQLiteDatabase();
-	resetPrefixRepositoryForTests();
+	clearPrefixCache();
+	resetSQLitePrefixSchemaState();
 	resetInstance();
 	if (previousPath === undefined) delete process.env["SQLITE_PATH"];
 	else process.env["SQLITE_PATH"] = previousPath;
