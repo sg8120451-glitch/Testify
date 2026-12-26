@@ -44,7 +44,8 @@ export async function setPrefix(guildId: string, prefix: string): Promise<string
 export async function setPrefixEnabled(guildId: string, isEnabled: boolean): Promise<PrefixConfig> {
 	try {
 		writeSQLitePrefixEnabled(guildId, isEnabled);
-		return { prefix: await getPrefix(guildId), isEnabled };
+		const record = getSQLitePrefixSettings(guildId);
+		return { prefix: record?.prefix ?? instanceConfig().defaultPrefix, isEnabled };
 	} finally {
 		cache.forget(guildId);
 	}
