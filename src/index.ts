@@ -12,6 +12,7 @@ import { handleProcessSignals, isShuttingDown } from "@core/shutdown";
 import { readByAPerson } from "@core/terminal";
 import { connectDatabase } from "@database/connection";
 import { buildIndexes } from "@database/indexes.util";
+import { migrateLegacyPrefixesToSQLite } from "@database/migrations/migratePrefixes";
 import { dateUndatedDirectMessages } from "@database/repositories/profileRepository";
 import {
 	activityRecorder,
@@ -98,6 +99,15 @@ async function main(): Promise<void> {
 		"Database",
 		() => connectDatabase({ uri: env.MONGODB_URI, logger }),
 		() => describeDatabase(env.MONGODB_URI),
+	);
+
+	await report.step(
+		"Prefix settings",
+		() => migrateLegacyPrefixesToSQLite(),
+		(result) =>
+			result.skipped
+				? "already imported into SQLite"
+				: `${String(result.migrated)} guilds imported from MongoDB`,
 	);
 	// Lines logged before the database answered are held in memory and written with the first batch.
 	await logArchive.start(client);
