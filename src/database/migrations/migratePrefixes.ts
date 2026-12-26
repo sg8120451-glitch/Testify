@@ -1,6 +1,6 @@
 import { GuildPrefix, type PrefixSettings } from "@database/models/prefix.schema";
-import { ensureSQLitePrefixSchema } from "@database/sqlitePrefixRepository";
 import { getSQLiteDatabase, withSQLiteTransaction } from "@database/sqlite";
+import { ensureSQLitePrefixSchema } from "@database/sqlitePrefixRepository";
 
 /**
  * Copies the old MongoDB prefix settings once. Existing SQLite rows win, and the migration
@@ -16,7 +16,9 @@ export async function migrateLegacyPrefixesToSQLite(): Promise<{ migrated: numbe
 		);
 	`);
 
-	const alreadyApplied = db.prepare("SELECT name FROM data_migrations WHERE name = ?").get("mongo-prefixes-to-sqlite-v1");
+	const alreadyApplied = db
+		.prepare("SELECT name FROM data_migrations WHERE name = ?")
+		.get("mongo-prefixes-to-sqlite-v1");
 	if (alreadyApplied !== undefined) return { migrated: 0, skipped: true };
 
 	const legacyRows = await GuildPrefix.find().lean<PrefixSettings[]>().exec();
