@@ -118,3 +118,4 @@ export * from "./repositories/welcomeRepository";
 /** SQLite migration foundation and staged repositories. */
 export * from "./sqlite";
 export * from "./sqlitePrefixRepository";
+export * from "./migrations/migratePrefixes";
