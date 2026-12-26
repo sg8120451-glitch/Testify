@@ -3,12 +3,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { INSTANCE_DEFAULTS, resetInstance, useInstance } from "@config/instance";
 import { closeSQLiteDatabase, openSQLiteDatabase } from "@database/sqlite";
+import { resetSQLitePrefixSchemaState } from "@database/sqlitePrefixRepository";
 import {
 	clearPrefixCache,
 	getPrefix,
 	getPrefixConfig,
 	purgePrefix,
-	resetPrefixRepositoryForTests,
 	setPrefix,
 	setPrefixEnabled,
 } from "@database/repositories/prefixRepository";
@@ -18,7 +18,8 @@ let previousPath: string | undefined;
 
 beforeEach(() => {
 	closeSQLiteDatabase();
-	resetPrefixRepositoryForTests();
+	clearPrefixCache();
+	resetSQLitePrefixSchemaState();
 	previousPath = process.env["SQLITE_PATH"];
 	directory = mkdtempSync(join(tmpdir(), "the-ug-prefix-repository-"));
 	process.env["SQLITE_PATH"] = join(directory, "bot.sqlite");
