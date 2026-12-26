@@ -3,7 +3,6 @@ import { ReadCache } from "@database/readCache.util";
 import {
 	deleteSQLitePrefix,
 	getSQLitePrefixSettings,
-	resetSQLitePrefixSchemaState,
 	setSQLitePrefix,
 	setSQLitePrefixEnabled as writeSQLitePrefixEnabled,
 } from "@database/sqlitePrefixRepository";
@@ -63,8 +62,3 @@ export async function purgePrefix(guildId: string): Promise<void> {
 	}
 }
 
-/** Reset only the schema guard for isolated tests; the SQLite file remains untouched. */
-export function resetPrefixRepositoryForTests(): void {
-	cache.clear();
-	resetSQLitePrefixSchemaState();
-}
